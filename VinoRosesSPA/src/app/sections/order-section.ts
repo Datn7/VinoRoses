@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BUSINESS } from '../data/business';
+import { DEFAULT_LANG, I18nService } from '../i18n/i18n.service';
 import { CartService } from '../services/cart.service';
 import { OrderService } from '../services/order.service';
 import { Icon } from '../shared/icon';
@@ -13,139 +14,145 @@ function isoDate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+type FormError = 'emptyBag' | 'check' | 'failed';
+
 @Component({
   selector: 'app-order-section',
   imports: [ReactiveFormsModule, Icon, MoneyPipe],
   template: `
+    @let all = i18n.t();
+    @let t = all.order;
+    @let e = t.errors;
+    @let sum = all.summary;
     <section class="section section--cream" id="order">
       <div class="container">
         <header class="section__head">
-          <p class="eyebrow">Checkout</p>
-          <h2>Send your <em>roses</em></h2>
-          <p class="lead">Tell us who they're for and when. We'll take care of the rest.</p>
+          <p class="eyebrow">{{ t.eyebrow }}</p>
+          <h2>{{ t.titleA }} <em>{{ t.titleEm }}</em></h2>
+          <p class="lead">{{ t.lead }}</p>
         </header>
 
         @if (confirmation(); as c) {
           <div class="confirm" role="status">
             <span class="confirm__icon"><app-icon name="check" [size]="32" /></span>
-            <h3>Thank you, your order is in.</h3>
-            <p>Order number <strong>{{ c }}</strong>. We'll be in touch shortly to confirm your
-              order and delivery details.</p>
-            <button type="button" class="btn btn--ghost" (click)="confirmation.set(null)">Place another order</button>
+            <h3>{{ t.confirmTitle }}</h3>
+            <p>{{ t.confirmNumber }} <strong>{{ c }}</strong>. {{ t.confirmText }}</p>
+            <button type="button" class="btn btn--ghost" (click)="confirmation.set(null)">{{ t.another }}</button>
           </div>
         } @else {
           <div class="checkout">
             <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
               <fieldset>
-                <legend><span>1</span> Your details</legend>
+                <legend><span>1</span> {{ t.s1 }}</legend>
                 <div class="form__row">
-                  <label>Full name
+                  <label>{{ t.name }}
                     <input formControlName="name" autocomplete="name" [class.invalid]="bad('name')" />
-                    @if (bad('name')) { <small class="err">Please enter your name.</small> }
+                    @if (bad('name')) { <small class="err">{{ e.name }}</small> }
                   </label>
-                  <label>Phone
+                  <label>{{ t.phone }}
                     <input formControlName="phone" type="tel" autocomplete="tel" [class.invalid]="bad('phone')" />
-                    @if (bad('phone')) { <small class="err">Please enter a valid phone number.</small> }
+                    @if (bad('phone')) { <small class="err">{{ e.phone }}</small> }
                   </label>
                 </div>
-                <label>Email
+                <label>{{ t.email }}
                   <input formControlName="email" type="email" autocomplete="email" [class.invalid]="bad('email')" />
-                  @if (bad('email')) { <small class="err">Please enter a valid email.</small> }
+                  @if (bad('email')) { <small class="err">{{ e.email }}</small> }
                 </label>
               </fieldset>
 
               <fieldset>
-                <legend><span>2</span> Recipient &amp; address</legend>
+                <legend><span>2</span> {{ t.s2 }}</legend>
                 <div class="form__row">
-                  <label>Recipient's name
+                  <label>{{ t.recipientName }}
                     <input formControlName="recipientName" [class.invalid]="bad('recipientName')" />
-                    @if (bad('recipientName')) { <small class="err">Who are the roses for?</small> }
+                    @if (bad('recipientName')) { <small class="err">{{ e.recipientName }}</small> }
                   </label>
-                  <label><span>Recipient's phone <span class="opt">(optional)</span></span>
+                  <label><span>{{ t.recipientPhone }} <span class="opt">{{ t.optional }}</span></span>
                     <input formControlName="recipientPhone" type="tel" />
                   </label>
                 </div>
-                <label>Street address
+                <label>{{ t.address }}
                   <input formControlName="address" autocomplete="street-address" [class.invalid]="bad('address')" />
-                  @if (bad('address')) { <small class="err">Please enter the delivery address.</small> }
+                  @if (bad('address')) { <small class="err">{{ e.address }}</small> }
                 </label>
                 <div class="form__row">
-                  <label>City
+                  <label>{{ t.city }}
                     <input formControlName="city" autocomplete="address-level2" [class.invalid]="bad('city')" />
-                    @if (bad('city')) { <small class="err">Please enter a city.</small> }
+                    @if (bad('city')) { <small class="err">{{ e.city }}</small> }
                   </label>
-                  <label>Postal code
+                  <label>{{ t.postalCode }}
                     <input formControlName="postalCode" autocomplete="postal-code" [class.invalid]="bad('postalCode')" />
-                    @if (bad('postalCode')) { <small class="err">Please enter a postal code.</small> }
+                    @if (bad('postalCode')) { <small class="err">{{ e.postalCode }}</small> }
                   </label>
                 </div>
               </fieldset>
 
               <fieldset>
-                <legend><span>3</span> Delivery</legend>
+                <legend><span>3</span> {{ t.s3 }}</legend>
                 <div class="form__row">
-                  <label>Delivery date
+                  <label>{{ t.date }}
                     <input formControlName="date" type="date" [min]="minDate" [class.invalid]="bad('date')" />
-                    @if (bad('date')) { <small class="err">Please choose a date from {{ minDate }}.</small> }
-                    @else if (sameDayAvailable) { <small class="hint">Same-day delivery available until {{ cutoff }}:00.</small> }
+                    @if (bad('date')) { <small class="err">{{ e.date(minDate) }}</small> }
+                    @else if (sameDayAvailable) { <small class="hint">{{ t.sameDayHint(cutoff) }}</small> }
                   </label>
-                  <label>Time slot
+                  <label>{{ t.slot }}
                     <select formControlName="slot">
-                      @for (s of slots; track s) { <option [value]="s">{{ s }}</option> }
+                      @for (s of t.slots; track $index; let i = $index) { <option [value]="i">{{ s }}</option> }
                     </select>
                   </label>
                 </div>
-                <label><span>Delivery instructions <span class="opt">(optional)</span></span>
-                  <input formControlName="instructions" placeholder="Gate code, floor, leave with concierge…" />
+                <label><span>{{ t.instructions }} <span class="opt">{{ t.optional }}</span></span>
+                  <input formControlName="instructions" [placeholder]="t.instructionsPh" />
                 </label>
               </fieldset>
 
               <fieldset>
-                <legend><span>4</span> Hand-written card</legend>
-                <label>Your message
+                <legend><span>4</span> {{ t.s4 }}</legend>
+                <label>{{ t.message }}
                   <textarea formControlName="message" rows="3" [attr.maxlength]="messageMax"
-                    placeholder="Write something from the heart…"></textarea>
+                    [placeholder]="t.messagePh"></textarea>
                   <small class="hint">{{ form.controls.message.value.length }} / {{ messageMax }}</small>
                 </label>
                 <label class="check">
-                  <input type="checkbox" formControlName="anonymous" /> Send anonymously (we won't sign the card)
+                  <input type="checkbox" formControlName="anonymous" /> {{ t.anonymous }}
                 </label>
               </fieldset>
 
-              @if (error(); as e) {
-                <p class="form__error" role="alert">{{ e }}</p>
+              @if (error(); as err) {
+                <p class="form__error" role="alert">
+                  {{ err === 'failed' ? e.failed(phone) : e[err] }}
+                </p>
               }
               <button type="submit" class="btn btn--block" [disabled]="submitting()">
-                {{ submitting() ? 'Placing order…' : 'Place order · ' + (cart.total() | money) }}
+                {{ submitting() ? t.placing : t.place((cart.total() | money)) }}
               </button>
-              <p class="form__note">By placing an order you agree to our terms of sale. We'll contact you to
-                confirm your order before delivery.</p>
+              <p class="form__note">{{ t.note }}</p>
             </form>
 
-            <aside class="summary" aria-label="Order summary">
-              <h3>Your bag</h3>
+            <aside class="summary" [attr.aria-label]="sum.label">
+              <h3>{{ sum.title }}</h3>
               @if (cart.lines().length === 0) {
-                <p class="summary__empty">Your bag is empty. <a href="#shop">Choose your roses</a> to continue.</p>
+                <p class="summary__empty">{{ sum.emptyA }} <a href="#shop">{{ sum.emptyLink }}</a>{{ sum.emptyB }}</p>
               } @else {
                 <ul class="summary__lines">
                   @for (l of cart.lines(); track l.key) {
                     <li>
                       <img [src]="l.image" alt="" width="56" height="56" />
                       <div>
-                        <strong>{{ l.name }}</strong>
-                        <span>{{ l.options }} · ×{{ l.qty }}</span>
+                        <strong>{{ i18n.lineName(l) }}</strong>
+                        <span>{{ i18n.lineOptions(l) }} · ×{{ l.qty }}</span>
                       </div>
                       <span>{{ l.unitPrice * l.qty | money }}</span>
                     </li>
                   }
                 </ul>
                 <dl class="summary__totals">
-                  <div><dt>Subtotal</dt><dd>{{ cart.subtotal() | money }}</dd></div>
-                  <div><dt>Delivery</dt><dd>{{ cart.delivery() === 0 ? 'Free' : (cart.delivery() | money) }}</dd></div>
-                  <div class="summary__total"><dt>Total</dt><dd>{{ cart.total() | money }}</dd></div>
+                  <div><dt>{{ sum.subtotal }}</dt><dd>{{ cart.subtotal() | money }}</dd></div>
+                  <div><dt>{{ sum.delivery }}</dt><dd>{{ cart.delivery() === 0 ? sum.free : (cart.delivery() | money) }}</dd></div>
+                  <div class="summary__total"><dt>{{ sum.total }}</dt><dd>{{ cart.total() | money }}</dd></div>
                 </dl>
                 @if (cart.hasSubscription()) {
-                  <p class="summary__note"><app-icon name="repeat" [size]="16" /> Subscriptions renew automatically. Pause or cancel anytime.</p>
+                  <p class="summary__note"><app-icon name="repeat" [size]="16" /> {{ sum.subNote }}</p>
                 }
               }
             </aside>
@@ -157,12 +164,13 @@ function isoDate(d: Date): string {
 })
 export class OrderSection {
   protected readonly cart = inject(CartService);
+  protected readonly i18n = inject(I18nService);
   private readonly orders = inject(OrderService);
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly cutoff = BUSINESS.sameDayCutoffHour;
+  protected readonly phone = BUSINESS.phone;
   protected readonly messageMax = MESSAGE_MAX;
-  protected readonly slots = ['Morning (9:00 – 12:00)', 'Afternoon (12:00 – 17:00)', 'Evening (17:00 – 21:00)'];
   protected readonly sameDayAvailable = new Date().getHours() < BUSINESS.sameDayCutoffHour;
   protected readonly minDate = (() => {
     const d = new Date();
@@ -171,7 +179,8 @@ export class OrderSection {
   })();
 
   protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
+  /** Stored as a key so the message follows language changes. */
+  protected readonly error = signal<FormError | null>(null);
   protected readonly confirmation = signal<string | null>(null);
   private readonly submitted = signal(false);
 
@@ -185,7 +194,8 @@ export class OrderSection {
     city: ['', Validators.required],
     postalCode: ['', [Validators.required, Validators.maxLength(12)]],
     date: [this.minDate, Validators.required],
-    slot: [this.slots[1]],
+    /** Index into the translated `order.slots`. */
+    slot: ['1'],
     instructions: [''],
     message: ['', Validators.maxLength(MESSAGE_MAX)],
     anonymous: [false],
@@ -204,14 +214,16 @@ export class OrderSection {
     this.error.set(null);
     this.form.markAllAsTouched();
     if (!this.canSubmit()) {
-      this.error.set('Your bag is empty. Add some roses first.');
+      this.error.set('emptyBag');
       return;
     }
     if (this.form.invalid || this.form.controls.date.value < this.minDate) {
-      this.error.set('Please check the highlighted fields.');
+      this.error.set('check');
       return;
     }
     const v = this.form.getRawValue();
+    // Order details go to the shop in its default language; the customer's language is sent too.
+    const shop = this.i18n.dict(DEFAULT_LANG);
     this.submitting.set(true);
     try {
       const res = await this.orders.placeOrder({
@@ -223,19 +235,31 @@ export class OrderSection {
           city: v.city,
           postalCode: v.postalCode,
         },
-        delivery: { date: v.date, slot: v.slot, instructions: v.instructions },
+        delivery: {
+          date: v.date,
+          slot: shop.order.slots[Number(v.slot)] ?? shop.order.slots[1],
+          instructions: v.instructions,
+        },
         card: { message: v.message, anonymous: v.anonymous },
-        lines: this.cart.lines().map(({ productId, name, options, unitPrice, qty, recurring }) => ({
-          productId, name, options, unitPrice, qty, recurring,
+        lines: this.cart.lines().map((l) => ({
+          kind: l.kind,
+          productId: l.productId,
+          stemId: l.stemId,
+          wrapId: l.wrapId,
+          name: this.i18n.lineName(l, DEFAULT_LANG),
+          options: this.i18n.lineOptions(l, DEFAULT_LANG),
+          unitPrice: l.unitPrice,
+          qty: l.qty,
         })),
         total: this.cart.total(),
+        language: this.i18n.lang(),
       });
       this.confirmation.set(res.orderNumber);
       this.cart.clear();
       this.form.reset();
       this.submitted.set(false);
     } catch {
-      this.error.set(`Sorry, we couldn't place your order. Please try again or call us on ${BUSINESS.phone}.`);
+      this.error.set('failed');
     } finally {
       this.submitting.set(false);
     }

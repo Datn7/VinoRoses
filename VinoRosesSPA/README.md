@@ -18,12 +18,24 @@ npx ng test --watch=false # unit tests
 | What | File |
 | --- | --- |
 | Phone, email, address, hours, socials, currency, delivery fee, same-day cutoff | `src/app/data/business.ts` |
-| Products, prices, stem lengths, wraps, subscriptions, FAQ, care steps, reviews | `src/app/data/catalog.ts` |
+| Products, prices, stem lengths, wraps, subscription plans (ids, prices, images) | `src/app/data/catalog.ts` |
+| All visible text: Georgian (default), English, Russian | `src/app/i18n/ka.ts`, `en.ts`, `ru.ts` |
 | Page sections | `src/app/sections/` |
 | Bag state (saved to localStorage) | `src/app/services/cart.service.ts` |
 | Order and newsletter API | `src/server.ts` (`/api/orders`, `/api/newsletter`) |
 | SEO: title, description, Open Graph, schema.org `Florist` data | `src/index.html` |
 | Styles | `src/styles.scss` |
+
+## Languages
+
+Georgian is the default; visitors can switch to English or Russian in the header. The choice is
+saved in the browser, and links like `/?lang=en` or `/?lang=ru` open the site in that language.
+
+- Every text lives in `src/app/i18n/`. `en.ts` defines the structure; `ka.ts` and `ru.ts` must have
+  the same keys (the build fails if one is missing), so edit all three when you change wording.
+- Lists (rose meanings, occasions, care steps, FAQ, reviews) follow the order in `catalog.ts`.
+- Orders are sent to `/api/orders` with product names in Georgian plus the customer's language.
+- The server-rendered page and search engines see the Georgian version.
 
 ## Images
 

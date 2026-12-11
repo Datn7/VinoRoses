@@ -1,32 +1,27 @@
-import { Component } from '@angular/core';
-import { CARE_STEPS } from '../data/catalog';
+import { Component, inject } from '@angular/core';
+import { I18nService } from '../i18n/i18n.service';
 import { RevealDirective } from '../shared/reveal.directive';
 
 @Component({
   selector: 'app-story-care',
   imports: [RevealDirective],
   template: `
+    @let s = i18n.t().story;
+    @let c = i18n.t().care;
     <section class="section" id="story">
       <div class="container story">
         <div class="story__art" appReveal>
-          <img src="images/photos/story.webp" alt="Deep red roses with baby's breath" width="880" height="1100" loading="lazy" />
+          <img src="images/photos/story.webp" [alt]="s.imgAlt" width="880" height="1100" loading="lazy" />
         </div>
         <div class="story__copy" appReveal>
-          <p class="eyebrow">Our story</p>
-          <h2>Why only <em>red</em>?</h2>
-          <p>
-            Because the red rose is the one flower that never needs explaining. It has said
-            <em>I love you</em> for centuries, in every language.
-          </p>
-          <p>
-            By focusing on a single flower, we can buy better. We select large-headed, deep-velvet
-            varieties with strong, straight stems, condition them in our cold room, and hand-tie each
-            bouquet only when your order comes in.
-          </p>
+          <p class="eyebrow">{{ s.eyebrow }}</p>
+          <h2>{{ s.titleA }} <em>{{ s.titleEm }}</em>{{ s.titleB }}</h2>
+          <p>{{ s.p1 }}</p>
+          <p>{{ s.p2 }}</p>
           <ul class="story__stats">
-            <li><strong>1</strong><span>flower</span></li>
-            <li><strong>1</strong><span>colour</span></li>
-            <li><strong>100%</strong><span>devotion</span></li>
+            @for (stat of s.stats; track $index) {
+              <li><strong>{{ stat.value }}</strong><span>{{ stat.label }}</span></li>
+            }
           </ul>
         </div>
       </div>
@@ -35,12 +30,12 @@ import { RevealDirective } from '../shared/reveal.directive';
     <section class="section section--cream" id="care">
       <div class="container">
         <header class="section__head" appReveal>
-          <p class="eyebrow">Care guide</p>
-          <h2>Make your roses <em>last</em></h2>
-          <p class="lead">Five simple steps for 7–10 days of beauty.</p>
+          <p class="eyebrow">{{ c.eyebrow }}</p>
+          <h2>{{ c.titleA }} <em>{{ c.titleEm }}</em></h2>
+          <p class="lead">{{ c.lead }}</p>
         </header>
         <ol class="care">
-          @for (step of steps; track step.title; let i = $index) {
+          @for (step of c.steps; track $index; let i = $index) {
             <li class="care__step" appReveal>
               <span class="care__num">0{{ i + 1 }}</span>
               <h3>{{ step.title }}</h3>
@@ -53,5 +48,5 @@ import { RevealDirective } from '../shared/reveal.directive';
   `,
 })
 export class StoryCare {
-  protected readonly steps = CARE_STEPS;
+  protected readonly i18n = inject(I18nService);
 }

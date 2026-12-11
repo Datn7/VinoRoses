@@ -14,8 +14,14 @@ export interface OrderRequest {
   };
   delivery: { date: string; slot: string; instructions: string };
   card: { message: string; anonymous: boolean };
-  lines: Pick<CartLine, 'productId' | 'name' | 'options' | 'unitPrice' | 'qty' | 'recurring'>[];
+  /** Line names/options are written in the shop's default language (Georgian). */
+  lines: (Pick<CartLine, 'kind' | 'productId' | 'stemId' | 'wrapId' | 'unitPrice' | 'qty'> & {
+    name: string;
+    options: string;
+  })[];
   total: number;
+  /** Language the customer used on the site, for follow-up calls and emails. */
+  language: string;
 }
 
 export interface OrderResponse {

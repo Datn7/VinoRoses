@@ -1,4 +1,5 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
+import { I18nService, LANGS } from '../i18n/i18n.service';
 import { CartService } from '../services/cart.service';
 import { Icon } from '../shared/icon';
 
@@ -6,26 +7,46 @@ import { Icon } from '../shared/icon';
   selector: 'app-site-header',
   imports: [Icon],
   template: `
+    @let t = i18n.t();
     <header class="header" [class.header--scrolled]="scrolled()">
       <div class="container header__inner">
-        <a href="#top" class="logo" aria-label="Vino Roses, back to top">
+        <a href="#top" class="logo" [attr.aria-label]="t.nav.home">
           <img src="images/logo-mark.svg" alt="" width="40" height="40" />
           <span class="logo__word">Vino <em>Roses</em></span>
         </a>
 
         <nav class="nav" [class.nav--open]="menuOpen()" aria-label="Main">
-          @for (link of links; track link.href) {
-            <a [href]="link.href" (click)="menuOpen.set(false)">{{ link.label }}</a>
-          }
-          <a href="#order" class="btn btn--small nav__cta" (click)="menuOpen.set(false)">Order now</a>
+          <a href="#shop" (click)="menuOpen.set(false)">{{ t.nav.shop }}</a>
+          <a href="#meanings" (click)="menuOpen.set(false)">{{ t.nav.meanings }}</a>
+          <a href="#subscriptions" (click)="menuOpen.set(false)">{{ t.nav.subscriptions }}</a>
+          <a href="#care" (click)="menuOpen.set(false)">{{ t.nav.care }}</a>
+          <a href="#faq" (click)="menuOpen.set(false)">{{ t.nav.faq }}</a>
+          <a href="#contact" (click)="menuOpen.set(false)">{{ t.nav.contact }}</a>
+          <a href="#order" class="btn btn--small nav__cta" (click)="menuOpen.set(false)">{{ t.nav.orderNow }}</a>
         </nav>
 
         <div class="header__actions">
+          <div class="lang" role="group" [attr.aria-label]="t.langLabel">
+            @for (l of langs; track l.code) {
+              <button
+                type="button"
+                class="lang__btn"
+                [class.lang__btn--on]="i18n.lang() === l.code"
+                [attr.aria-pressed]="i18n.lang() === l.code"
+                [attr.lang]="l.code"
+                [attr.aria-label]="l.label"
+                [title]="l.label"
+                (click)="i18n.set(l.code)"
+              >
+                {{ l.short }}
+              </button>
+            }
+          </div>
           <button
             type="button"
             class="icon-btn cart-btn"
             (click)="cart.drawerOpen.set(true)"
-            [attr.aria-label]="'Open bag, ' + cart.count() + ' items'"
+            [attr.aria-label]="t.nav.openBag(cart.count())"
           >
             <app-icon name="bag" />
             @if (cart.count() > 0) {
@@ -37,7 +58,7 @@ import { Icon } from '../shared/icon';
             class="icon-btn menu-btn"
             (click)="menuOpen.set(!menuOpen())"
             [attr.aria-expanded]="menuOpen()"
-            aria-label="Toggle menu"
+            [attr.aria-label]="t.nav.toggleMenu"
           >
             <app-icon [name]="menuOpen() ? 'close' : 'menu'" />
           </button>
@@ -48,17 +69,10 @@ import { Icon } from '../shared/icon';
 })
 export class SiteHeader {
   protected readonly cart = inject(CartService);
+  protected readonly i18n = inject(I18nService);
+  protected readonly langs = LANGS;
   protected readonly menuOpen = signal(false);
   protected readonly scrolled = signal(false);
-
-  protected readonly links = [
-    { href: '#shop', label: 'Shop' },
-    { href: '#meanings', label: 'Rose meanings' },
-    { href: '#subscriptions', label: 'Subscriptions' },
-    { href: '#care', label: 'Care' },
-    { href: '#faq', label: 'FAQ' },
-    { href: '#contact', label: 'Contact' },
-  ];
 
   @HostListener('window:scroll')
   onScroll() {

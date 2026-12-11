@@ -7,6 +7,7 @@ import {
   WRAP_OPTIONS,
   WrapOption,
 } from '../data/catalog';
+import { I18nService } from '../i18n/i18n.service';
 import { CartService } from '../services/cart.service';
 import { Icon } from '../shared/icon';
 import { MoneyPipe } from '../shared/money.pipe';
@@ -16,22 +17,24 @@ import { MoneyPipe } from '../shared/money.pipe';
   imports: [Icon, MoneyPipe],
   template: `
     @let p = product();
+    @let t = i18n.t();
+    @let text = t.products[p.id];
     <article class="card">
       <div class="card__media">
         @if (p.badge) {
-          <span class="card__badge">{{ p.badge }}</span>
+          <span class="card__badge">{{ t.badges[p.badge] }}</span>
         }
-        <img [src]="p.image" [alt]="p.name + ', ' + p.stems + ' red roses'" width="800" height="800" loading="lazy" />
+        <img [src]="p.image" [alt]="t.shop.imgAlt(text.name, p.stems)" width="800" height="800" loading="lazy" />
       </div>
       <div class="card__body">
         <div class="card__head">
-          <h3>{{ p.name }}</h3>
-          <span class="card__stems">{{ p.stems }} {{ p.stems === 1 ? 'stem' : 'stems' }}</span>
+          <h3>{{ text.name }}</h3>
+          <span class="card__stems">{{ t.shop.stems(p.stems) }}</span>
         </div>
-        <p class="card__desc">{{ p.description }}</p>
+        <p class="card__desc">{{ text.description }}</p>
 
         <fieldset class="opts">
-          <legend>Stem length</legend>
+          <legend>{{ t.shop.stemLength }}</legend>
           <div class="opts__row">
             @for (s of stems; track s.id) {
               <button
@@ -39,9 +42,10 @@ import { MoneyPipe } from '../shared/money.pipe';
                 class="chip"
                 [class.chip--on]="stem().id === s.id"
                 [attr.aria-pressed]="stem().id === s.id"
+                [title]="t.stems[s.id]"
                 (click)="stem.set(s)"
               >
-                {{ s.length }}
+                {{ s.cm }} {{ t.units.cm }}
               </button>
             }
           </div>
@@ -49,7 +53,7 @@ import { MoneyPipe } from '../shared/money.pipe';
 
         @if (!boxed()) {
           <fieldset class="opts">
-            <legend>Wrap · <span>{{ wrap().label }}</span></legend>
+            <legend>{{ t.shop.wrap }} · <span>{{ t.wraps[wrap().id] }}</span></legend>
             <div class="opts__row">
               @for (w of wraps; track w.id) {
                 <button
@@ -58,8 +62,8 @@ import { MoneyPipe } from '../shared/money.pipe';
                   [class.swatch--on]="wrap().id === w.id"
                   [style.background]="w.swatch"
                   [attr.aria-pressed]="wrap().id === w.id"
-                  [attr.aria-label]="w.label + ' wrap'"
-                  [title]="w.label"
+                  [attr.aria-label]="t.wrapOf(t.wraps[w.id])"
+                  [title]="t.wraps[w.id]"
                   (click)="wrap.set(w)"
                 ></button>
               }
@@ -70,7 +74,7 @@ import { MoneyPipe } from '../shared/money.pipe';
         <div class="card__foot">
           <span class="price">{{ price() | money }}</span>
           <button type="button" class="btn btn--small" (click)="add()">
-            <app-icon name="plus" [size]="16" /> Add to bag
+            <app-icon name="plus" [size]="16" /> {{ t.shop.addToBag }}
           </button>
         </div>
       </div>
@@ -79,6 +83,7 @@ import { MoneyPipe } from '../shared/money.pipe';
 })
 export class ProductCard {
   readonly product = input.required<Product>();
+  protected readonly i18n = inject(I18nService);
   private readonly cart = inject(CartService);
 
   protected readonly stems = STEM_OPTIONS;
@@ -92,13 +97,12 @@ export class ProductCard {
 
   protected add() {
     const p = this.product();
-    const parts = [`${this.stem().label} ${this.stem().length}`];
-    if (!this.boxed()) parts.push(`${this.wrap().label} wrap`);
     this.cart.add({
+      kind: 'product',
       productId: p.id,
-      name: p.name,
+      stemId: this.stem().id,
+      wrapId: this.boxed() ? undefined : this.wrap().id,
       image: p.image,
-      options: parts.join(' · '),
       unitPrice: this.price(),
     });
   }

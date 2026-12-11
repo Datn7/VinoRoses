@@ -1,10 +1,10 @@
 /**
  * Business details shown across the site.
  * PLACEHOLDERS: replace phone, email, address, hours and social links with your real details.
+ * Day names for `hours` are translated in the i18n dictionaries (`days`).
  */
 export const BUSINESS = {
   name: 'Vino Roses',
-  tagline: 'Only red roses. Only the finest.',
   phone: '+1 (555) 014-2026',
   phoneHref: 'tel:+15550142026',
   whatsappHref: 'https://wa.me/15550142026',
@@ -13,12 +13,11 @@ export const BUSINESS = {
     street: '12 Rosewood Lane',
     city: 'Your City',
     postalCode: '00000',
-    country: 'Your Country',
   },
   hours: [
-    { days: 'Mon – Fri', time: '8:00 – 20:00' },
-    { days: 'Saturday', time: '9:00 – 18:00' },
-    { days: 'Sunday', time: '10:00 – 16:00' },
+    { days: 'weekdays', time: '8:00 – 20:00' },
+    { days: 'saturday', time: '9:00 – 18:00' },
+    { days: 'sunday', time: '10:00 – 16:00' },
   ],
   social: {
     instagram: 'https://instagram.com/',

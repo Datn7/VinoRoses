@@ -1,23 +1,24 @@
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BUSINESS } from '../data/business';
+import type { StemId, WrapId } from '../data/catalog';
 
+/** A bag line stores ids only; names are shown in the visitor's current language. */
 export interface CartLine {
   key: string;
+  kind: 'product' | 'plan';
+  /** Product id, or plan id when kind is 'plan'. */
   productId: string;
-  name: string;
+  stemId?: StemId;
+  wrapId?: WrapId;
   image: string;
-  /** e.g. "Long · 70 cm · Noir wrap" */
-  options: string;
   unitPrice: number;
   qty: number;
-  /** Set for subscription plans, e.g. "every week". */
-  recurring?: string;
 }
 
 export type NewCartLine = Omit<CartLine, 'key' | 'qty'>;
 
-const STORAGE_KEY = 'vino-roses-cart';
+const STORAGE_KEY = 'vino-roses-cart-v2';
 const MAX_QTY = 99;
 
 @Injectable({ providedIn: 'root' })
@@ -27,13 +28,14 @@ export class CartService {
 
   readonly lines = signal<CartLine[]>([]);
   readonly drawerOpen = signal(false);
-  readonly lastAdded = signal<string | null>(null);
+  /** The line most recently added, for the "added to bag" toast. */
+  readonly lastAdded = signal<CartLine | null>(null);
 
   readonly count = computed(() => this.lines().reduce((n, l) => n + l.qty, 0));
   readonly subtotal = computed(() =>
     round(this.lines().reduce((sum, l) => sum + l.unitPrice * l.qty, 0)),
   );
-  readonly hasSubscription = computed(() => this.lines().some((l) => !!l.recurring));
+  readonly hasSubscription = computed(() => this.lines().some((l) => l.kind === 'plan'));
   readonly delivery = computed(() => {
     const sub = this.subtotal();
     if (sub === 0 || sub >= BUSINESS.freeDeliveryFrom || this.hasSubscription()) return 0;
@@ -73,15 +75,19 @@ export class CartService {
   }
 
   add(item: NewCartLine, qty = 1): void {
-    const key = `${item.productId}|${item.options}`;
+    const key = [item.kind, item.productId, item.stemId ?? '', item.wrapId ?? ''].join('|');
+    let added!: CartLine;
     this.lines.update((lines) => {
       const existing = lines.find((l) => l.key === key);
       if (existing) {
-        return lines.map((l) => (l.key === key ? { ...l, qty: Math.min(MAX_QTY, l.qty + qty) } : l));
+        return lines.map((l) =>
+          l.key === key ? (added = { ...l, qty: Math.min(MAX_QTY, l.qty + qty) }) : l,
+        );
       }
-      return [...lines, { ...item, key, qty: Math.min(MAX_QTY, qty) }];
+      added = { ...item, key, qty: Math.min(MAX_QTY, qty) };
+      return [...lines, added];
     });
-    this.lastAdded.set(item.name);
+    this.lastAdded.set(added);
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.lastAdded.set(null), 2800);
   }
@@ -111,7 +117,8 @@ function isCartLine(v: unknown): v is CartLine {
   return (
     !!l &&
     typeof l.key === 'string' &&
-    typeof l.name === 'string' &&
+    (l.kind === 'product' || l.kind === 'plan') &&
+    typeof l.productId === 'string' &&
     typeof l.unitPrice === 'number' &&
     typeof l.qty === 'number' &&
     l.qty > 0

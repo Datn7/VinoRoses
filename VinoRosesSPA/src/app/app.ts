@@ -1,4 +1,5 @@
 import { Component, afterNextRender, inject } from '@angular/core';
+import { I18nService } from './i18n/i18n.service';
 import { CartService } from './services/cart.service';
 import { CartDrawer } from './sections/cart-drawer';
 import { Hero } from './sections/hero';
@@ -33,9 +34,13 @@ import { TestimonialsFaq } from './sections/testimonials-faq';
 })
 export class App {
   private readonly cart = inject(CartService);
+  protected readonly i18n = inject(I18nService);
 
   constructor() {
-    // Restore the saved bag only after hydration so server and client markup match.
-    afterNextRender(() => this.cart.restore());
+    // Restore the saved language and bag only after hydration so server and client markup match.
+    afterNextRender(() => {
+      this.i18n.restore();
+      this.cart.restore();
+    });
   }
 }
