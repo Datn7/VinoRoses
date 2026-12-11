@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BUSINESS } from '../data/business';
+import { PHOTO_CREDITS } from '../data/credits';
 import { OrderService } from '../services/order.service';
 import { Icon } from '../shared/icon';
 
@@ -74,12 +75,23 @@ import { Icon } from '../shared/icon';
         <p>© {{ year }} {{ b.name }}. All rights reserved.</p>
         <p><a href="#faq">Terms of sale</a> · <a href="#faq">Privacy</a> · <a href="#faq">Freshness guarantee</a></p>
       </div>
+      <div class="container">
+        <details class="credits">
+          <summary>Photo credits</summary>
+          <ul>
+            @for (c of credits; track c.url) {
+              <li>{{ c.use }}: <a [href]="c.url" target="_blank" rel="noopener">{{ c.author }}</a>, {{ c.license }}, via Wikimedia Commons</li>
+            }
+          </ul>
+        </details>
+      </div>
     </footer>
   `,
 })
 export class SiteFooter {
   private readonly orders = inject(OrderService);
   protected readonly b = BUSINESS;
+  protected readonly credits = PHOTO_CREDITS;
   protected readonly year = new Date().getFullYear();
   protected email = '';
   protected readonly status = signal<'idle' | 'sending' | 'done' | 'error'>('idle');

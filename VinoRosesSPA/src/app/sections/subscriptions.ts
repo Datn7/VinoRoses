@@ -18,7 +18,7 @@ import { RevealDirective } from '../shared/reveal.directive';
             Fresh red roses on a schedule that suits you, for your home, your office or someone you
             love. Free delivery on every plan. Skip, pause or cancel anytime.
           </p>
-          <img src="images/subscription.webp" alt="A dozen red roses in ivory wrapping" width="800" height="800" loading="lazy" />
+          <img src="images/photos/subscription.webp" alt="A bouquet of fresh red roses" width="800" height="800" loading="lazy" />
         </div>
         <div class="subs__plans">
           @for (plan of plans; track plan.id) {
@@ -54,7 +54,7 @@ export class Subscriptions {
     this.cart.add({
       productId: `plan-${plan.id}`,
       name: `${plan.name} subscription`,
-      image: 'images/subscription.webp',
+      image: 'images/photos/subscription.webp',
       options: `${plan.stems} roses ${plan.cadence}`,
       unitPrice: plan.price,
       recurring: plan.cadence,

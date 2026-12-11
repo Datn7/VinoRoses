@@ -1,4 +1,4 @@
-// Generates every illustration used by the site as SVG into public/images.
+// Generates the Vino Roses logo mark and favicon as SVG.
 // Run with:  node scripts/generate-graphics.mjs
 // Deterministic (seeded random), so re-running produces identical files.
 
@@ -330,31 +330,7 @@ function ogImage() {
 }
 
 // ---------- write ----------
-// Heavy illustrations go to art/ (source) and are rasterised by
-// scripts/rasterize.mjs; light ones are served directly as SVG.
-const artDir = join(root, 'art');
-mkdirSync(artDir, { recursive: true });
-
-const art = {
-  'product-single.svg': singleStem(21),
-  'product-dozen.svg': bouquet({ n: 12, wrap: 'kraft', seed: 12 }),
-  'product-two-dozen.svg': bouquet({ n: 24, wrap: 'black', seed: 24, ribbon: '#c9a26b' }),
-  'product-fifty.svg': bouquet({ n: 50, wrap: 'ivory', seed: 50 }),
-  'product-hundred.svg': bouquet({ n: 100, wrap: 'wine', seed: 100, ribbon: '#c9a26b' }),
-  'product-hatbox.svg': hatbox(20, 33),
-  'product-heart.svg': heartBox(36, 36),
-  'subscription.svg': bouquet({ n: 12, wrap: 'ivory', seed: 77, ribbon: '#c9a26b' }),
-  'og-image.svg': ogImage(),
-  'apple-touch-icon.svg': logoMark(180, true),
-};
-const served = {
-  'hero-rose.svg': heroRose(),
-  'petal-1.svg': petal(0),
-  'petal-2.svg': petal(1),
-  'petal-3.svg': petal(2),
-  'logo-mark.svg': logoMark(128, false),
-};
-for (const [name, content] of Object.entries(art)) writeFileSync(join(artDir, name), content);
-for (const [name, content] of Object.entries(served)) writeFileSync(join(outDir, name), content);
+// The site uses real photos (public/images/photos); only the logo and favicon are drawn here.
+writeFileSync(join(outDir, 'logo-mark.svg'), logoMark(128, false));
 writeFileSync(join(root, 'public', 'favicon.svg'), logoMark(64, true));
-console.log(`Wrote ${Object.keys(art).length} source files to art/ and ${Object.keys(served).length + 1} to public/`);
+console.log('Wrote logo-mark.svg and favicon.svg');

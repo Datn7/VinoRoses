@@ -8,8 +8,8 @@ import { RevealDirective } from '../shared/reveal.directive';
   template: `
     <section class="section" id="story">
       <div class="container story">
-        <div class="story__art" appReveal aria-hidden="true">
-          <img src="images/product-single.webp" alt="" width="800" height="800" loading="lazy" />
+        <div class="story__art" appReveal>
+          <img src="images/photos/story.webp" alt="Deep red roses with baby's breath" width="880" height="1100" loading="lazy" />
         </div>
         <div class="story__copy" appReveal>
           <p class="eyebrow">Our story</p>
