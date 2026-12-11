@@ -1,0 +1,13 @@
+{
+  "name": "Vino Roses",
+  "short_name": "Vino Roses",
+  "description": "Premium red roses, hand-tied and delivered same day.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf6f1",
+  "theme_color": "#5a0f1e",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
