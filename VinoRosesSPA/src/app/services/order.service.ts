@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import type { LoveNote } from '../data/love';
 import { firstValueFrom } from 'rxjs';
 import { CartLine } from './cart.service';
 
@@ -11,11 +12,12 @@ export interface OrderRequest {
     address: string;
     city: string;
     postalCode: string;
-  };
-  delivery: { date: string; slot: string; instructions: string };
+  } | null;
+  /** Recipient and delivery are null when the bag holds only digital items. */
+  delivery: { date: string; slot: string; instructions: string } | null;
   card: { message: string; anonymous: boolean };
   /** Line names/options are written in the shop's default language (Georgian). */
-  lines: (Pick<CartLine, 'kind' | 'productId' | 'stemId' | 'wrapId' | 'unitPrice' | 'qty'> & {
+  lines: (Pick<CartLine, 'kind' | 'productId' | 'stemId' | 'wrapId' | 'note' | 'unitPrice' | 'qty'> & {
     name: string;
     options: string;
   })[];
@@ -26,6 +28,8 @@ export interface OrderRequest {
 
 export interface OrderResponse {
   orderNumber: string;
+  /** One love page per digital line, in bag order. */
+  notes?: { id: string; tier: string; to: string }[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -34,6 +38,10 @@ export class OrderService {
 
   placeOrder(order: OrderRequest): Promise<OrderResponse> {
     return firstValueFrom(this.http.post<OrderResponse>('/api/orders', order));
+  }
+
+  loveNote(id: string): Promise<LoveNote> {
+    return firstValueFrom(this.http.get<LoveNote>(`/api/love/${encodeURIComponent(id)}`));
   }
 
   subscribeNewsletter(email: string): Promise<{ ok: true }> {

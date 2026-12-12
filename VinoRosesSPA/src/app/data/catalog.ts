@@ -1,15 +1,23 @@
-// Language-neutral catalogue data (ids, prices, images).
+// Language-neutral catalogue data (ids, prices in GEL, images).
 // All visible text lives in src/app/i18n/{ka,en,ru}.ts, keyed by these ids.
+//
+// Gift bouquets use ODD numbers of roses: in Georgia (as across the region) even numbers
+// are reserved for mourning. Keep every gift product odd.
+//
+// Prices were set against Tbilisi competitors in December 2026 (see the business plan):
+// 11 roses 110–120 ₾, 25 roses ~250 ₾, 51 roses 510–612 ₾, 101 roses 800–1,350 ₾.
 
-export type ProductId = 'single' | 'dozen' | 'two-dozen' | 'hatbox' | 'heart' | 'fifty' | 'hundred';
+export type ProductId = 'single' | 'eleven' | 'twenty-five' | 'hatbox' | 'heart' | 'fifty-one' | 'hundred-one';
 export type StemId = 'classic' | 'long' | 'grand';
 export type WrapId = 'kraft' | 'noir' | 'ivory' | 'bordeaux';
 export type PlanId = 'monthly' | 'biweekly' | 'weekly';
 export type BadgeId = 'bestseller' | 'giftReady' | 'showstopper';
+export type DigitalTierId = 'letter' | 'song' | 'eternal';
 
 export interface Product {
   id: ProductId;
   stems: number;
+  /** Price in GEL for the Classic (60 cm) stem. */
   basePrice: number;
   image: string;
   badge?: BadgeId;
@@ -33,10 +41,19 @@ export interface Plan {
   featured?: boolean;
 }
 
+export interface DigitalTier {
+  id: DigitalTierId;
+  price: number;
+  /** Features unlocked by this tier. */
+  song: boolean;
+  eternal: boolean;
+  featured?: boolean;
+}
+
 export const STEM_OPTIONS: StemOption[] = [
-  { id: 'classic', cm: 50, multiplier: 1 },
-  { id: 'long', cm: 70, multiplier: 1.25 },
-  { id: 'grand', cm: 90, multiplier: 1.5 },
+  { id: 'classic', cm: 60, multiplier: 1 },
+  { id: 'long', cm: 70, multiplier: 1.15 },
+  { id: 'grand', cm: 80, multiplier: 1.3 },
 ];
 
 export const WRAP_OPTIONS: WrapOption[] = [
@@ -47,28 +64,38 @@ export const WRAP_OPTIONS: WrapOption[] = [
 ];
 
 export const PRODUCTS: Product[] = [
-  { id: 'single', stems: 1, basePrice: 9, image: 'images/photos/single.webp' },
-  { id: 'dozen', stems: 12, basePrice: 49, image: 'images/photos/dozen.webp', badge: 'bestseller' },
-  { id: 'two-dozen', stems: 24, basePrice: 89, image: 'images/photos/two-dozen.webp' },
-  { id: 'hatbox', stems: 20, basePrice: 119, image: 'images/photos/hatbox.webp', badge: 'giftReady' },
-  { id: 'heart', stems: 36, basePrice: 149, image: 'images/photos/heart.webp' },
-  { id: 'fifty', stems: 50, basePrice: 179, image: 'images/photos/fifty.webp' },
-  { id: 'hundred', stems: 100, basePrice: 329, image: 'images/photos/hundred.webp', badge: 'showstopper' },
+  { id: 'single', stems: 1, basePrice: 12, image: 'images/photos/single.webp' },
+  { id: 'eleven', stems: 11, basePrice: 109, image: 'images/photos/eleven.webp', badge: 'bestseller' },
+  { id: 'twenty-five', stems: 25, basePrice: 229, image: 'images/photos/twenty-five.webp' },
+  { id: 'hatbox', stems: 21, basePrice: 259, image: 'images/photos/hatbox.webp', badge: 'giftReady' },
+  { id: 'fifty-one', stems: 51, basePrice: 489, image: 'images/photos/fifty-one.webp' },
+  { id: 'heart', stems: 51, basePrice: 549, image: 'images/photos/heart.webp' },
+  { id: 'hundred-one', stems: 101, basePrice: 899, image: 'images/photos/hundred-one.webp', badge: 'showstopper' },
 ];
 
 /** Products whose packaging is fixed (wrap choice does not apply). */
 export const BOXED_PRODUCTS = new Set<ProductId>(['hatbox', 'heart']);
 
 export const PLANS: Plan[] = [
-  { id: 'monthly', stems: 12, price: 45 },
-  { id: 'biweekly', stems: 12, price: 42, featured: true },
-  { id: 'weekly', stems: 12, price: 39 },
+  { id: 'monthly', stems: 11, price: 99 },
+  { id: 'biweekly', stems: 11, price: 95, featured: true },
+  { id: 'weekly', stems: 11, price: 89 },
 ];
 
 export const PLAN_IMAGE = 'images/photos/subscription.webp';
 
+/** Digital QR love pages. Price in GEL. */
+export const DIGITAL_TIERS: DigitalTier[] = [
+  { id: 'letter', price: 9, song: false, eternal: false },
+  { id: 'song', price: 19, song: true, eternal: false, featured: true },
+  { id: 'eternal', price: 29, song: true, eternal: true },
+];
+
+export const DIGITAL_IMAGE = 'images/photos/hero.webp';
+export const LOVE_MESSAGE_MAX = 600;
+
 /** Rose counts with a meaning; texts are in the same order in each dictionary. */
-export const MEANING_COUNTS = [1, 3, 6, 11, 12, 24, 36, 50, 99, 100];
+export const MEANING_COUNTS = [1, 3, 5, 7, 9, 11, 15, 21, 25, 51, 101];
 
 /** Icons for the occasion cards; texts are in the same order in each dictionary. */
 export const OCCASION_ICONS = ['heart', 'ring', 'glass', 'cake', 'feather', 'dove'];

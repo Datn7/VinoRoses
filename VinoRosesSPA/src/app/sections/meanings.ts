@@ -50,8 +50,8 @@ import { RevealDirective } from '../shared/reveal.directive';
 export class Meanings {
   protected readonly i18n = inject(I18nService);
   protected readonly counts = MEANING_COUNTS;
-  /** Index into MEANING_COUNTS; starts on 12. */
-  protected readonly selected = signal(MEANING_COUNTS.indexOf(12));
+  /** Index into MEANING_COUNTS; starts on 11. */
+  protected readonly selected = signal(MEANING_COUNTS.indexOf(11));
   protected readonly count = computed(() => MEANING_COUNTS[this.selected()]);
   protected readonly match = computed(() => PRODUCTS.find((p) => p.stems === this.count()));
 }

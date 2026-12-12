@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BUSINESS } from '../data/business';
 import { DEFAULT_LANG, I18nService } from '../i18n/i18n.service';
@@ -6,6 +6,8 @@ import { CartService } from '../services/cart.service';
 import { OrderService } from '../services/order.service';
 import { Icon } from '../shared/icon';
 import { MoneyPipe } from '../shared/money.pipe';
+import { QrCard } from '../shared/qr-card';
+import { DIGITAL_TIERS } from '../data/catalog';
 
 const MESSAGE_MAX = 200;
 
@@ -16,9 +18,17 @@ function isoDate(d: Date): string {
 
 type FormError = 'emptyBag' | 'check' | 'failed';
 
+interface Confirmation {
+  orderNumber: string;
+  notes: { id: string; tier: string; to: string }[];
+}
+
+/** Controls that only matter when something physical is delivered. */
+const DELIVERY_CONTROLS = ['recipientName', 'recipientPhone', 'address', 'city', 'postalCode', 'date', 'slot', 'instructions', 'message', 'anonymous'] as const;
+
 @Component({
   selector: 'app-order-section',
-  imports: [ReactiveFormsModule, Icon, MoneyPipe],
+  imports: [ReactiveFormsModule, Icon, MoneyPipe, QrCard],
   template: `
     @let all = i18n.t();
     @let t = all.order;
@@ -36,7 +46,18 @@ type FormError = 'emptyBag' | 'check' | 'failed';
           <div class="confirm" role="status">
             <span class="confirm__icon"><app-icon name="check" [size]="32" /></span>
             <h3>{{ t.confirmTitle }}</h3>
-            <p>{{ t.confirmNumber }} <strong>{{ c }}</strong>. {{ t.confirmText }}</p>
+            <p>{{ t.confirmNumber }} <strong>{{ c.orderNumber }}</strong>. {{ t.confirmText }}</p>
+            @if (c.notes.length) {
+              <div class="confirm__qr">
+                <h4>{{ t.qrTitle }}</h4>
+                <p>{{ t.qrText }}</p>
+                <div class="confirm__qrs">
+                  @for (n of c.notes; track n.id) {
+                    <app-qr-card [noteId]="n.id" [to]="n.to" [title]="tierName(n.tier)" [subtitle]="all.digital.lineFor(n.to)" />
+                  }
+                </div>
+              </div>
+            }
             <button type="button" class="btn btn--ghost" (click)="confirmation.set(null)">{{ t.another }}</button>
           </div>
         } @else {
@@ -60,6 +81,9 @@ type FormError = 'emptyBag' | 'check' | 'failed';
                 </label>
               </fieldset>
 
+              @if (!cart.hasPhysical() && cart.lines().length) {
+                <p class="form__info"><app-icon name="qr" [size]="18" /> {{ t.digitalOnly }}</p>
+              } @else {
               <fieldset>
                 <legend><span>2</span> {{ t.s2 }}</legend>
                 <div class="form__row">
@@ -117,6 +141,7 @@ type FormError = 'emptyBag' | 'check' | 'failed';
                   <input type="checkbox" formControlName="anonymous" /> {{ t.anonymous }}
                 </label>
               </fieldset>
+              }
 
               @if (error(); as err) {
                 <p class="form__error" role="alert">
@@ -181,7 +206,7 @@ export class OrderSection {
   protected readonly submitting = signal(false);
   /** Stored as a key so the message follows language changes. */
   protected readonly error = signal<FormError | null>(null);
-  protected readonly confirmation = signal<string | null>(null);
+  protected readonly confirmation = signal<Confirmation | null>(null);
   private readonly submitted = signal(false);
 
   protected readonly form = this.fb.group({
@@ -203,6 +228,23 @@ export class OrderSection {
 
   protected readonly canSubmit = computed(() => this.cart.lines().length > 0);
 
+  constructor() {
+    // A bag with only love pages needs no recipient address or delivery slot.
+    effect(() => {
+      const physical = this.cart.hasPhysical() || this.cart.lines().length === 0;
+      for (const name of DELIVERY_CONTROLS) {
+        const c = this.form.controls[name];
+        if (physical) c.enable({ emitEvent: false });
+        else c.disable({ emitEvent: false });
+      }
+    });
+  }
+
+  protected tierName(id: string): string {
+    const tier = DIGITAL_TIERS.find((d) => d.id === id);
+    return tier ? this.i18n.t().digital.tiers[tier.id].name : id;
+  }
+
   protected bad(name: keyof typeof this.form.controls): boolean {
     const c = this.form.controls[name];
     if (name === 'date' && c.value && c.value < this.minDate) return true;
@@ -217,7 +259,8 @@ export class OrderSection {
       this.error.set('emptyBag');
       return;
     }
-    if (this.form.invalid || this.form.controls.date.value < this.minDate) {
+    const physical = this.cart.hasPhysical();
+    if (this.form.invalid || (physical && this.form.controls.date.value < this.minDate)) {
       this.error.set('check');
       return;
     }
@@ -228,24 +271,29 @@ export class OrderSection {
     try {
       const res = await this.orders.placeOrder({
         customer: { name: v.name, email: v.email, phone: v.phone },
-        recipient: {
-          name: v.recipientName,
-          phone: v.recipientPhone,
-          address: v.address,
-          city: v.city,
-          postalCode: v.postalCode,
-        },
-        delivery: {
-          date: v.date,
-          slot: shop.order.slots[Number(v.slot)] ?? shop.order.slots[1],
-          instructions: v.instructions,
-        },
+        recipient: physical
+          ? {
+              name: v.recipientName,
+              phone: v.recipientPhone,
+              address: v.address,
+              city: v.city,
+              postalCode: v.postalCode,
+            }
+          : null,
+        delivery: physical
+          ? {
+              date: v.date,
+              slot: shop.order.slots[Number(v.slot)] ?? shop.order.slots[1],
+              instructions: v.instructions,
+            }
+          : null,
         card: { message: v.message, anonymous: v.anonymous },
         lines: this.cart.lines().map((l) => ({
           kind: l.kind,
           productId: l.productId,
           stemId: l.stemId,
           wrapId: l.wrapId,
+          note: l.note,
           name: this.i18n.lineName(l, DEFAULT_LANG),
           options: this.i18n.lineOptions(l, DEFAULT_LANG),
           unitPrice: l.unitPrice,
@@ -254,7 +302,7 @@ export class OrderSection {
         total: this.cart.total(),
         language: this.i18n.lang(),
       });
-      this.confirmation.set(res.orderNumber);
+      this.confirmation.set({ orderNumber: res.orderNumber, notes: res.notes ?? [] });
       this.cart.clear();
       this.form.reset();
       this.submitted.set(false);

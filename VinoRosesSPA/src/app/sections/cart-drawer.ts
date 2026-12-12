@@ -36,7 +36,8 @@ import { MoneyPipe } from '../shared/money.pipe';
           <a href="#shop" class="btn" (click)="close()">{{ t.browse }}</a>
         </div>
       } @else {
-        @if (cart.toFreeDelivery() > 0 && !cart.hasSubscription()) {
+        @if (!cart.hasPhysical()) {
+        } @else if (cart.toFreeDelivery() > 0 && !cart.hasSubscription()) {
           <p class="drawer__ship">{{ t.toFree((cart.toFreeDelivery() | money)) }}</p>
           <div class="drawer__bar"><span [style.width.%]="progress()"></span></div>
         } @else {
@@ -50,15 +51,19 @@ import { MoneyPipe } from '../shared/money.pipe';
               <div class="line__info">
                 <strong>{{ name }}</strong>
                 <span>{{ i18n.lineOptions(l) }}</span>
-                <div class="qty" role="group" [attr.aria-label]="t.qty(name)">
-                  <button type="button" (click)="cart.setQty(l.key, l.qty - 1)" [attr.aria-label]="t.decrease">
-                    <app-icon name="minus" [size]="14" />
-                  </button>
-                  <span>{{ l.qty }}</span>
-                  <button type="button" (click)="cart.setQty(l.key, l.qty + 1)" [attr.aria-label]="t.increase">
-                    <app-icon name="plus" [size]="14" />
-                  </button>
-                </div>
+                @if (l.kind === 'digital') {
+                  <span class="line__tag"><app-icon name="qr" [size]="14" /> QR</span>
+                } @else {
+                  <div class="qty" role="group" [attr.aria-label]="t.qty(name)">
+                    <button type="button" (click)="cart.setQty(l.key, l.qty - 1)" [attr.aria-label]="t.decrease">
+                      <app-icon name="minus" [size]="14" />
+                    </button>
+                    <span>{{ l.qty }}</span>
+                    <button type="button" (click)="cart.setQty(l.key, l.qty + 1)" [attr.aria-label]="t.increase">
+                      <app-icon name="plus" [size]="14" />
+                    </button>
+                  </div>
+                }
               </div>
               <div class="line__end">
                 <span>{{ l.unitPrice * l.qty | money }}</span>

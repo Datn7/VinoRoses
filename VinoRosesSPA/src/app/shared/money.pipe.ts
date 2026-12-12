@@ -3,13 +3,11 @@ import { BUSINESS } from '../data/business';
 import { I18nService } from '../i18n/i18n.service';
 
 const cache = new Map<string, Intl.NumberFormat>();
-function formatter(locale: string, decimals: boolean): Intl.NumberFormat {
+function numberFormat(locale: string, decimals: boolean): Intl.NumberFormat {
   const key = `${locale}|${decimals}`;
   let f = cache.get(key);
   if (!f) {
     f = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: BUSINESS.currency,
       minimumFractionDigits: decimals ? 2 : 0,
       maximumFractionDigits: decimals ? 2 : 0,
     });
@@ -18,18 +16,21 @@ function formatter(locale: string, decimals: boolean): Intl.NumberFormat {
   return f;
 }
 
-/** Formats a price in the current language: "€49" / "49 €", or with cents when needed. */
+/**
+ * Formats a lari amount: "109 ₾" (Georgian, Russian) or "₾109" (English).
+ * The symbol is added by hand because some locales (ru-RU) print a different sign for GEL.
+ */
+export function formatMoney(value: number, locale: string): string {
+  const n = numberFormat(locale, !Number.isInteger(value)).format(value);
+  return locale.startsWith('en') ? `${BUSINESS.currencySymbol}${n}` : `${n} ${BUSINESS.currencySymbol}`;
+}
+
 @Pipe({ name: 'money', pure: false })
 export class MoneyPipe implements PipeTransform {
   private readonly i18n = inject(I18nService);
 
   transform(value: number | null | undefined): string {
     if (value == null) return '';
-    return formatter(this.i18n.locale(), !Number.isInteger(value)).format(value);
+    return formatMoney(value, this.i18n.locale());
   }
-}
-
-/** Same formatting for use in code (e.g. inside translated sentences). */
-export function formatMoney(value: number, locale: string): string {
-  return formatter(locale, !Number.isInteger(value)).format(value);
 }

@@ -1,7 +1,7 @@
 import { DOCUMENT, Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
-import { PLANS, PRODUCTS, STEM_OPTIONS, WRAP_OPTIONS } from '../data/catalog';
+import { DIGITAL_TIERS, PLANS, PRODUCTS, STEM_OPTIONS, WRAP_OPTIONS } from '../data/catalog';
 import type { CartLine } from '../services/cart.service';
 import { Dict, en } from './en';
 import { ka } from './ka';
@@ -28,6 +28,8 @@ export class I18nService {
   private readonly meta = inject(Meta);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private restored = false;
+  /** True while a love page shows its own language; that choice is not saved. */
+  private previewing = false;
 
   readonly lang = signal<Lang>(DEFAULT_LANG);
   readonly t = computed(() => DICTS[this.lang()]);
@@ -37,7 +39,7 @@ export class I18nService {
     this.applyDocument();
     effect(() => {
       this.applyDocument();
-      if (this.isBrowser && this.restored) {
+      if (this.isBrowser && this.restored && !this.previewing) {
         try {
           localStorage.setItem(STORAGE_KEY, this.lang());
         } catch {
@@ -58,11 +60,18 @@ export class I18nService {
       /* storage disabled */
     }
     const lang = isLang(fromUrl) ? fromUrl : isLang(saved) ? saved : null;
-    if (lang) this.lang.set(lang);
+    if (lang && !this.previewing) this.lang.set(lang);
     this.restored = true;
   }
 
+  /** Show the page in a given language without saving it as the visitor's choice (love pages). */
+  preview(lang: Lang): void {
+    this.previewing = true;
+    this.lang.set(lang);
+  }
+
   set(lang: Lang): void {
+    this.previewing = false;
     this.restored = true;
     this.lang.set(lang);
   }
@@ -76,6 +85,10 @@ export class I18nService {
 
   lineName(line: CartLine, lang: Lang = this.lang()): string {
     const t = DICTS[lang];
+    if (line.kind === 'digital') {
+      const tier = DIGITAL_TIERS.find((d) => d.id === line.productId);
+      return tier ? t.digital.lineName(t.digital.tiers[tier.id].name) : line.productId;
+    }
     if (line.kind === 'plan') {
       const plan = PLANS.find((p) => p.id === line.productId);
       return plan ? t.subs.lineName(t.subs.plans[plan.id].name) : line.productId;
@@ -86,6 +99,7 @@ export class I18nService {
 
   lineOptions(line: CartLine, lang: Lang = this.lang()): string {
     const t = DICTS[lang];
+    if (line.kind === 'digital') return line.note ? t.digital.lineFor(line.note.to) : '';
     if (line.kind === 'plan') {
       const plan = PLANS.find((p) => p.id === line.productId);
       return plan ? t.subs.lineOptions(plan.stems, t.subs.plans[plan.id].cadence) : '';

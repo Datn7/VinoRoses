@@ -2,15 +2,18 @@ import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angu
 import { isPlatformBrowser } from '@angular/common';
 import { BUSINESS } from '../data/business';
 import type { StemId, WrapId } from '../data/catalog';
+import type { LoveNoteInput } from '../data/love';
 
 /** A bag line stores ids only; names are shown in the visitor's current language. */
 export interface CartLine {
   key: string;
-  kind: 'product' | 'plan';
-  /** Product id, or plan id when kind is 'plan'. */
+  kind: 'product' | 'plan' | 'digital';
+  /** Product id, plan id when kind is 'plan', or digital tier id when kind is 'digital'. */
   productId: string;
   stemId?: StemId;
   wrapId?: WrapId;
+  /** The love page text, for digital lines. Each digital line is its own page (qty is always 1). */
+  note?: LoveNoteInput;
   image: string;
   unitPrice: number;
   qty: number;
@@ -36,9 +39,11 @@ export class CartService {
     round(this.lines().reduce((sum, l) => sum + l.unitPrice * l.qty, 0)),
   );
   readonly hasSubscription = computed(() => this.lines().some((l) => l.kind === 'plan'));
+  /** False when the bag holds only digital items: nothing to deliver. */
+  readonly hasPhysical = computed(() => this.lines().some((l) => l.kind !== 'digital'));
   readonly delivery = computed(() => {
     const sub = this.subtotal();
-    if (sub === 0 || sub >= BUSINESS.freeDeliveryFrom || this.hasSubscription()) return 0;
+    if (!this.hasPhysical() || sub >= BUSINESS.freeDeliveryFrom || this.hasSubscription()) return 0;
     return BUSINESS.deliveryFee;
   });
   readonly total = computed(() => round(this.subtotal() + this.delivery()));
@@ -75,7 +80,12 @@ export class CartService {
   }
 
   add(item: NewCartLine, qty = 1): void {
-    const key = [item.kind, item.productId, item.stemId ?? '', item.wrapId ?? ''].join('|');
+    // Digital pages are personal, so they never merge with another line.
+    const key =
+      item.kind === 'digital'
+        ? `digital|${item.productId}|${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+        : [item.kind, item.productId, item.stemId ?? '', item.wrapId ?? ''].join('|');
+    if (item.kind === 'digital') qty = 1;
     let added!: CartLine;
     this.lines.update((lines) => {
       const existing = lines.find((l) => l.key === key);
@@ -95,7 +105,9 @@ export class CartService {
   setQty(key: string, qty: number): void {
     if (qty <= 0) return this.remove(key);
     this.lines.update((lines) =>
-      lines.map((l) => (l.key === key ? { ...l, qty: Math.min(MAX_QTY, Math.floor(qty)) } : l)),
+      lines.map((l) =>
+        l.key === key && l.kind !== 'digital' ? { ...l, qty: Math.min(MAX_QTY, Math.floor(qty)) } : l,
+      ),
     );
   }
 
@@ -117,7 +129,7 @@ function isCartLine(v: unknown): v is CartLine {
   return (
     !!l &&
     typeof l.key === 'string' &&
-    (l.kind === 'product' || l.kind === 'plan') &&
+    (l.kind === 'product' || l.kind === 'plan' || (l.kind === 'digital' && !!l.note && typeof l.note.to === 'string')) &&
     typeof l.productId === 'string' &&
     typeof l.unitPrice === 'number' &&
     typeof l.qty === 'number' &&
