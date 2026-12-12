@@ -241,6 +241,7 @@ export class OrderSection {
   }
 
   protected tierName(id: string): string {
+    if (id === 'gift') return this.i18n.t().gifts.forYou;
     const tier = DIGITAL_TIERS.find((d) => d.id === id);
     return tier ? this.i18n.t().digital.tiers[tier.id].name : id;
   }
@@ -293,6 +294,7 @@ export class OrderSection {
           productId: l.productId,
           stemId: l.stemId,
           wrapId: l.wrapId,
+          giftId: l.giftId,
           note: l.note,
           name: this.i18n.lineName(l, DEFAULT_LANG),
           options: this.i18n.lineOptions(l, DEFAULT_LANG),

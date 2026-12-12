@@ -17,7 +17,7 @@ export interface OrderRequest {
   delivery: { date: string; slot: string; instructions: string } | null;
   card: { message: string; anonymous: boolean };
   /** Line names/options are written in the shop's default language (Georgian). */
-  lines: (Pick<CartLine, 'kind' | 'productId' | 'stemId' | 'wrapId' | 'note' | 'unitPrice' | 'qty'> & {
+  lines: (Pick<CartLine, 'kind' | 'productId' | 'stemId' | 'wrapId' | 'giftId' | 'note' | 'unitPrice' | 'qty'> & {
     name: string;
     options: string;
   })[];
@@ -40,8 +40,9 @@ export class OrderService {
     return firstValueFrom(this.http.post<OrderResponse>('/api/orders', order));
   }
 
-  loveNote(id: string): Promise<LoveNote> {
-    return firstValueFrom(this.http.get<LoveNote>(`/api/love/${encodeURIComponent(id)}`));
+  loveNote(id: string, lang?: string | null): Promise<LoveNote> {
+    const params: Record<string, string> = lang ? { lang } : {};
+    return firstValueFrom(this.http.get<LoveNote>(`/api/love/${encodeURIComponent(id)}`, { params }));
   }
 
   subscribeNewsletter(email: string): Promise<{ ok: true }> {

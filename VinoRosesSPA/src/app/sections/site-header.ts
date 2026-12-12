@@ -19,7 +19,7 @@ import { Icon } from '../shared/icon';
           <a href="#shop" (click)="menuOpen.set(false)">{{ t.nav.shop }}</a>
           <a href="#meanings" (click)="menuOpen.set(false)">{{ t.nav.meanings }}</a>
           <a href="#subscriptions" (click)="menuOpen.set(false)">{{ t.nav.subscriptions }}</a>
-          <a href="#care" (click)="menuOpen.set(false)">{{ t.nav.care }}</a>
+          <a href="#digital" (click)="menuOpen.set(false)">{{ t.nav.digital }}</a>
           <a href="#faq" (click)="menuOpen.set(false)">{{ t.nav.faq }}</a>
           <a href="#contact" (click)="menuOpen.set(false)">{{ t.nav.contact }}</a>
           <a href="#order" class="btn btn--small nav__cta" (click)="menuOpen.set(false)">{{ t.nav.orderNow }}</a>

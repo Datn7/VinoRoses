@@ -405,6 +405,16 @@ export const ka: Dict = {
     lineName: (tier: string) => `QR გვერდი · ${tier}`,
     lineFor: (to: string) => `მიმღები: ${to}`,
   },
+  gifts: {
+    label: 'QR ბარათზე 3D საჩუქარი',
+    none: 'საჩუქრის გარეშე',
+    hint: 'ბარათზე QR კოდს დავბეჭდავთ. დასკანერებისას საჩუქარი 3D-ში დატრიალდება შენს წერილთან ერთად.',
+    items: { heart: 'გული', ring: 'ბეჭედი', diamond: 'ბრილიანტი', perfume: 'სუნამო', lipstick: 'პომადა', bag: 'ჩანთა', car: 'სპორტული მანქანა' },
+    option: (name: string) => `3D საჩუქარი: ${name}`,
+    forYou: 'საჩუქარი შენთვის',
+    drag: 'გადაატრიალე თითით',
+    defaultMessage: 'ამ თაიგულის ყოველი ვარდი შენთვისაა.',
+  },
   love: {
     loading: 'იხსნება…',
     notFound: 'ეს გვერდი ვერ მოიძებნა.',

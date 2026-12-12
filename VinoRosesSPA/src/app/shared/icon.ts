@@ -32,6 +32,11 @@ const PATHS: Record<string, string> = {
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2h-2',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3Zm11-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3Z',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+  diamond: 'M6 4h12l3 5-9 11L3 9l3-5ZM3 9h18M9 4l3 16 3-16',
+  perfume: 'M9 3h6v3H9zM10 6v2M14 6v2M6 8h12v12H6zM9 13h6',
+  lipstick: 'M9 21V11h6v10zM10 11V6l4-2v7M8 21h8',
+  handbag: 'M4 9h16l-1.5 11h-13L4 9Zm4 0V7a4 4 0 0 1 8 0v2',
+  car: 'M3 15l2-5c.5-1.2 1.5-2 3-2h6c1.5 0 2.7.7 3.5 2l3.5 1v4H3Zm4 0a2 2 0 1 0 0 .01M17 15a2 2 0 1 0 0 .01M8 8l-1 3h12',
   repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3m13-3v2a4 4 0 0 1-4 4H4',
 };
 

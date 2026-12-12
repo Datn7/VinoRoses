@@ -1,7 +1,7 @@
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BUSINESS } from '../data/business';
-import type { StemId, WrapId } from '../data/catalog';
+import type { GiftId, StemId, WrapId } from '../data/catalog';
 import type { LoveNoteInput } from '../data/love';
 
 /** A bag line stores ids only; names are shown in the visitor's current language. */
@@ -12,6 +12,8 @@ export interface CartLine {
   productId: string;
   stemId?: StemId;
   wrapId?: WrapId;
+  /** 3D gift on the bouquet's QR card (bouquets) or on the love page (digital lines). */
+  giftId?: GiftId;
   /** The love page text, for digital lines. Each digital line is its own page (qty is always 1). */
   note?: LoveNoteInput;
   image: string;
@@ -84,7 +86,7 @@ export class CartService {
     const key =
       item.kind === 'digital'
         ? `digital|${item.productId}|${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
-        : [item.kind, item.productId, item.stemId ?? '', item.wrapId ?? ''].join('|');
+        : [item.kind, item.productId, item.stemId ?? '', item.wrapId ?? '', item.giftId ?? ''].join('|');
     if (item.kind === 'digital') qty = 1;
     let added!: CartLine;
     this.lines.update((lines) => {

@@ -403,6 +403,16 @@ export const en = {
     lineName: (tier: string) => `QR love page · ${tier}`,
     lineFor: (to: string) => `for ${to}`,
   },
+  gifts: {
+    label: '3D gift on the QR card',
+    none: 'No gift',
+    hint: 'We print a QR code on the card. When it is scanned, the gift spins in 3D with your message.',
+    items: { heart: 'Heart', ring: 'Ring', diamond: 'Diamond', perfume: 'Perfume', lipstick: 'Lipstick', bag: 'Handbag', car: 'Sports car' },
+    option: (name: string) => `3D gift: ${name}`,
+    forYou: 'A gift for you',
+    drag: 'Drag to turn it',
+    defaultMessage: 'Every rose in this bouquet is for you.',
+  },
   love: {
     loading: 'Opening…',
     notFound: 'This love page could not be found.',

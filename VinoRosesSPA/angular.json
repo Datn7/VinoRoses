@@ -41,7 +41,12 @@
                 "vinoroses.com",
                 "*.vinoroses.com"
               ]
-            }
+            },
+            "allowedCommonJsDependencies": [
+              "qrcode",
+              "dijkstrajs",
+              "pngjs"
+            ]
           },
           "configurations": {
             "production": {

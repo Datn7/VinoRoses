@@ -91,6 +91,37 @@ export const DIGITAL_TIERS: DigitalTier[] = [
   { id: 'eternal', price: 29, song: true, eternal: true },
 ];
 
+/**
+ * 3D gifts shown on a QR love page. A buyer picks one on any bouquet (or on a love page),
+ * and it spins in 3D when the recipient scans the card.
+ *
+ * `modelUrl` is a .glb file. Until one is uploaded (planned admin panel), the love page draws
+ * a built-in model for the gift's `shape`. Prices are in GEL.
+ */
+export type GiftId = 'heart' | 'ring' | 'diamond' | 'perfume' | 'lipstick' | 'bag' | 'car';
+export type GiftShape = GiftId;
+
+export interface VirtualGift {
+  id: GiftId;
+  price: number;
+  shape: GiftShape;
+  /** Main colour of the built-in model. */
+  color: string;
+  modelUrl?: string;
+}
+
+export const VIRTUAL_GIFTS: VirtualGift[] = [
+  { id: 'heart', price: 5, shape: 'heart', color: '#b3122e' },
+  { id: 'perfume', price: 9, shape: 'perfume', color: '#e0507a' },
+  { id: 'lipstick', price: 9, shape: 'lipstick', color: '#c2183c' },
+  { id: 'bag', price: 12, shape: 'bag', color: '#d66a8c' },
+  { id: 'ring', price: 15, shape: 'ring', color: '#e6c27a' },
+  { id: 'diamond', price: 15, shape: 'diamond', color: '#e9f4ff' },
+  { id: 'car', price: 19, shape: 'car', color: '#d81b4a' },
+];
+
+export const findGift = (id: unknown) => VIRTUAL_GIFTS.find((g) => g.id === id);
+
 export const DIGITAL_IMAGE = 'images/photos/hero.webp';
 export const LOVE_MESSAGE_MAX = 600;
 

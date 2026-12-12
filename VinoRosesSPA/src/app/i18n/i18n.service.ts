@@ -1,7 +1,7 @@
 import { DOCUMENT, Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
-import { DIGITAL_TIERS, PLANS, PRODUCTS, STEM_OPTIONS, WRAP_OPTIONS } from '../data/catalog';
+import { DIGITAL_TIERS, VIRTUAL_GIFTS, PLANS, PRODUCTS, STEM_OPTIONS, WRAP_OPTIONS } from '../data/catalog';
 import type { CartLine } from '../services/cart.service';
 import { Dict, en } from './en';
 import { ka } from './ka';
@@ -99,7 +99,11 @@ export class I18nService {
 
   lineOptions(line: CartLine, lang: Lang = this.lang()): string {
     const t = DICTS[lang];
-    if (line.kind === 'digital') return line.note ? t.digital.lineFor(line.note.to) : '';
+    const gift = VIRTUAL_GIFTS.find((g) => g.id === line.giftId);
+    const giftText = gift ? t.gifts.option(t.gifts.items[gift.id]) : '';
+    if (line.kind === 'digital') {
+      return [line.note ? t.digital.lineFor(line.note.to) : '', giftText].filter(Boolean).join(' · ');
+    }
     if (line.kind === 'plan') {
       const plan = PLANS.find((p) => p.id === line.productId);
       return plan ? t.subs.lineOptions(plan.stems, t.subs.plans[plan.id].cadence) : '';
@@ -109,6 +113,7 @@ export class I18nService {
     if (stem) parts.push(`${t.stems[stem.id]} ${stem.cm} ${t.units.cm}`);
     const wrap = WRAP_OPTIONS.find((w) => w.id === line.wrapId);
     if (wrap) parts.push(t.wrapOf(t.wraps[wrap.id]));
+    if (giftText) parts.push(giftText);
     return parts.join(' · ');
   }
 

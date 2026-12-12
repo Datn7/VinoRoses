@@ -411,6 +411,16 @@ export const ru: Dict = {
     lineName: (tier: string) => `QR-страница · ${tier}`,
     lineFor: (to: string) => `получатель: ${to}`,
   },
+  gifts: {
+    label: '3D-подарок на QR-открытке',
+    none: 'Без подарка',
+    hint: 'Мы напечатаем QR-код на открытке. При сканировании подарок закружится в 3D вместе с вашим посланием.',
+    items: { heart: 'Сердце', ring: 'Кольцо', diamond: 'Бриллиант', perfume: 'Духи', lipstick: 'Помада', bag: 'Сумочка', car: 'Спорткар' },
+    option: (name: string) => `3D-подарок: ${name}`,
+    forYou: 'Подарок для тебя',
+    drag: 'Поверните пальцем',
+    defaultMessage: 'Каждая роза в этом букете — для тебя.',
+  },
   love: {
     loading: 'Открываем…',
     notFound: 'Эта страница не найдена.',

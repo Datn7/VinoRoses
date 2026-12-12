@@ -4,6 +4,8 @@ import {
   Product,
   STEM_OPTIONS,
   StemOption,
+  VIRTUAL_GIFTS,
+  VirtualGift,
   WRAP_OPTIONS,
   WrapOption,
 } from '../data/catalog';
@@ -71,6 +73,39 @@ import { MoneyPipe } from '../shared/money.pipe';
           </fieldset>
         }
 
+        <fieldset class="opts opts--gift">
+          <legend>
+            {{ t.gifts.label }} ·
+            <span>{{ gift() ? t.gifts.items[gift()!.id] + ' +' + (gift()!.price | money) : t.gifts.none }}</span>
+          </legend>
+          <div class="opts__row">
+            <button
+              type="button"
+              class="gift-chip"
+              [class.gift-chip--on]="!gift()"
+              [attr.aria-pressed]="!gift()"
+              [attr.aria-label]="t.gifts.none"
+              [title]="t.gifts.none"
+              (click)="gift.set(null)"
+            >
+              <app-icon name="close" [size]="16" />
+            </button>
+            @for (g of gifts; track g.id) {
+              <button
+                type="button"
+                class="gift-chip"
+                [class.gift-chip--on]="gift()?.id === g.id"
+                [attr.aria-pressed]="gift()?.id === g.id"
+                [attr.aria-label]="t.gifts.items[g.id]"
+                [title]="t.gifts.items[g.id] + ' · ' + (g.price | money)"
+                (click)="gift.set(g)"
+              >
+                <app-icon [name]="icon(g)" [size]="18" />
+              </button>
+            }
+          </div>
+        </fieldset>
+
         <div class="card__foot">
           <span class="price">{{ price() | money }}</span>
           <button type="button" class="btn btn--small" (click)="add()">
@@ -90,10 +125,16 @@ export class ProductCard {
   protected readonly wraps = WRAP_OPTIONS;
   protected readonly stem = signal<StemOption>(STEM_OPTIONS[0]);
   protected readonly wrap = signal<WrapOption>(WRAP_OPTIONS[0]);
+  protected readonly gifts = VIRTUAL_GIFTS;
+  protected readonly gift = signal<VirtualGift | null>(null);
   protected readonly boxed = computed(() => BOXED_PRODUCTS.has(this.product().id));
   protected readonly price = computed(() =>
-    Math.round(this.product().basePrice * this.stem().multiplier),
+    Math.round(this.product().basePrice * this.stem().multiplier) + (this.gift()?.price ?? 0),
   );
+
+  protected icon(g: VirtualGift): string {
+    return g.id === 'bag' ? 'handbag' : g.id;
+  }
 
   protected add() {
     const p = this.product();
@@ -102,6 +143,7 @@ export class ProductCard {
       productId: p.id,
       stemId: this.stem().id,
       wrapId: this.boxed() ? undefined : this.wrap().id,
+      giftId: this.gift()?.id,
       image: p.image,
       unitPrice: this.price(),
     });

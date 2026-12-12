@@ -8,8 +8,8 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { DIGITAL_TIERS } from './app/data/catalog';
-import { cleanNote, type LoveNote, type LoveNoteInput, type NoteLang } from './app/data/love';
+import { DIGITAL_TIERS, findGift } from './app/data/catalog';
+import { cleanNote, giftNote, type LoveNote, type LoveNoteInput, type NoteLang } from './app/data/love';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -87,7 +87,7 @@ const DEMO: Record<NoteLang, LoveNoteInput> = {
 
 api.post('/orders', async (req, res) => {
   const o = req.body ?? {};
-  const lines: { kind?: unknown; productId?: unknown; qty?: unknown; note?: unknown }[] = Array.isArray(o.lines)
+  const lines: { kind?: unknown; productId?: unknown; qty?: unknown; note?: unknown; giftId?: unknown }[] = Array.isArray(o.lines)
     ? o.lines
     : [];
   const digital = lines.filter((l) => l.kind === 'digital');
@@ -110,6 +110,7 @@ api.post('/orders', async (req, res) => {
     digital.length <= 10 &&
     lines.every((l) => Number.isInteger(l.qty) && (l.qty as number) > 0) &&
     digital.every((l) => l.qty === 1) &&
+    lines.every((l) => l.giftId === undefined || l.giftId === null || !!findGift(l.giftId)) &&
     cleaned.every((n) => n !== null);
   if (!valid) {
     res.status(400).json({ error: 'Invalid order' });
@@ -120,14 +121,25 @@ api.post('/orders', async (req, res) => {
   // TODO before launch: create the pages as inactive and activate them when payment is confirmed.
   const lang: NoteLang = isNoteLang(o.language) ? o.language : 'ka';
   const created: { id: string; tier: string; to: string }[] = [];
-  if (digital.length) {
+  // Bouquets with a 3D gift get their own page: the card message, signed unless anonymous.
+  const giftPages = lines
+    .filter((l) => l.kind !== 'digital' && findGift(l.giftId))
+    .map((l) => giftNote(l.giftId, o.recipient?.name, o.card?.anonymous ? '' : o.customer?.name, o.card?.message));
+  if (digital.length || giftPages.length) {
     const store = await loadNotes();
+    const now = new Date().toISOString();
     digital.forEach((l, i) => {
       const id = newNoteId();
       const tier = DIGITAL_TIERS.find((t) => t.id === l.productId)!.id;
-      store[id] = { ...cleaned[i]!, id, tier, lang, created: new Date().toISOString() };
+      store[id] = { ...cleaned[i]!, id, tier, lang, created: now };
       created.push({ id, tier, to: cleaned[i]!.to });
     });
+    for (const page of giftPages) {
+      if (!page) continue;
+      const id = newNoteId();
+      store[id] = { ...page, id, tier: 'gift', lang, created: now };
+      created.push({ id, tier: 'gift', to: page.to });
+    }
     await saveNotes();
   }
 
@@ -139,7 +151,7 @@ api.get('/love/:id', async (req, res) => {
   const id = req.params['id'];
   if (id === 'demo') {
     const lang = isNoteLang(req.query['lang']) ? req.query['lang'] : 'ka';
-    const note: LoveNote = { ...DEMO[lang], id, tier: 'eternal', lang, created: '2026-12-01T00:00:00Z', demo: true };
+    const note: LoveNote = { ...DEMO[lang], gift: 'ring', id, tier: 'eternal', lang, created: '2026-12-01T00:00:00Z', demo: true };
     res.json(note);
     return;
   }

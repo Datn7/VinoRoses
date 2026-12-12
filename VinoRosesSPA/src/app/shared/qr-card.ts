@@ -58,10 +58,12 @@ export class QrCard {
       const url = this.url();
       if (!this.isBrowser) return;
       // Loaded on demand: the QR library is only needed after an order with a love page.
-      import('qrcode').then((QR) =>
-        QR.toDataURL(url, { margin: 1, width: 400, errorCorrectionLevel: 'M', color: { dark: WINE, light: '#ffffff' } })
-          .then((d) => this.dataUrl.set(d)),
-      );
+      import('qrcode').then((mod) => {
+        // CommonJS package: the functions sit on `default` when bundled.
+        const QR = ((mod as unknown as { default?: typeof mod }).default ?? mod) as typeof mod;
+        return QR.toDataURL(url, { margin: 1, width: 400, errorCorrectionLevel: 'M', color: { dark: WINE, light: '#ffffff' } })
+          .then((d) => this.dataUrl.set(d));
+      });
     });
   }
 

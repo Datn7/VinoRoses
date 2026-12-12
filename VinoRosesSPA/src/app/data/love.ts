@@ -1,5 +1,5 @@
 // QR love pages: the data a buyer writes, and the checks used by both the site and the server.
-import { DIGITAL_TIERS, LOVE_MESSAGE_MAX, type DigitalTierId } from './catalog';
+import { DIGITAL_TIERS, LOVE_MESSAGE_MAX, findGift, type DigitalTierId, type GiftId } from './catalog';
 
 export type NoteLang = 'ka' | 'en' | 'ru';
 
@@ -14,12 +14,15 @@ export interface LoveNoteInput {
   since?: string;
   /** yyyy-mm-dd before which the page shows a countdown ("Eternal Rose"). */
   reveal?: string;
+  /** A 3D gift shown on the page. */
+  gift?: GiftId;
 }
 
 /** A stored note, as the love page receives it. */
 export interface LoveNote extends LoveNoteInput {
   id: string;
-  tier: DigitalTierId;
+  /** 'gift' = a page made for a bouquet's 3D gift, with the bouquet's card as its message. */
+  tier: DigitalTierId | 'gift';
   lang: NoteLang;
   created: string;
   demo?: boolean;
@@ -85,6 +88,9 @@ export function cleanNote(input: unknown, tierId: unknown): LoveNoteInput | null
     if (songUrl.length > 300 || !parseSong(songUrl)) return null;
     note.songUrl = songUrl;
   }
+  const gift = findGift(n['gift']);
+  if (n['gift'] && !gift) return null;
+  if (gift) note.gift = gift.id;
   if (tier.eternal) {
     if (n['since']) {
       if (!isDate(n['since'])) return null;
@@ -96,4 +102,20 @@ export function cleanNote(input: unknown, tierId: unknown): LoveNoteInput | null
     }
   }
   return note;
+}
+
+/**
+ * The page made for a bouquet that carries a 3D gift: the card message becomes the page's
+ * message (or a default line when the card is empty), signed by the sender unless anonymous.
+ */
+export function giftNote(gift: unknown, to: unknown, from: unknown, message: unknown): LoveNoteInput | null {
+  const g = findGift(gift);
+  const toName = text(to, 100)?.slice(0, LOVE_NAME_MAX);
+  if (!g || !toName) return null;
+  return {
+    to: toName,
+    from: text(from, 100)?.slice(0, LOVE_NAME_MAX) ?? '',
+    message: text(message, LOVE_MESSAGE_MAX) ?? '',
+    gift: g.id,
+  };
 }
